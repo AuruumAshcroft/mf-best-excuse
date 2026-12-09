@@ -62,6 +62,23 @@ def main() -> int:
         print(f"error: cannot write {OUTPUT_PATH}: {exc}", file=sys.stderr)
         return 1
 
+    # Read-back verification: guard against a partial or corrupted
+    # write by comparing the bytes on disk to the expected entry.
+    try:
+        with open(OUTPUT_PATH, "rb") as handle:
+            written = handle.read()
+    except OSError as exc:
+        print(f"error: cannot read back {OUTPUT_PATH}: {exc}", file=sys.stderr)
+        return 1
+    if written != ENTRY.encode("utf-8"):
+        print(
+            f"error: read-back mismatch in {OUTPUT_PATH}: "
+            f"expected {len(ENTRY.encode('utf-8'))} bytes, "
+            f"got {len(written)} bytes",
+            file=sys.stderr,
+        )
+        return 1
+
     print(f"wrote {OUTPUT_PATH}")
     print(f"entry: {ENTRY}")
     print(f"characters: {len(ENTRY)}")
